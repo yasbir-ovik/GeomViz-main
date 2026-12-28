@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEOVIZ • Geometry Basics</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" />
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap');
+
+    :root {
+      --neon-cyan: #22f0ff;
+      --neon-purple: #c026d3;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+
+    .logo-font {
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .hero-bg {
+      background: radial-gradient(circle at center, rgba(34, 240, 255, 0.08) 0%, transparent 70%);
+    }
+
+    .geo-card {
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .geo-card:hover {
+      transform: translateY(-12px) scale(1.03);
+      box-shadow: 0 0 40px -10px rgb(34 240 255);
+    }
+
+    .neon-text {
+      text-shadow:
+        0 0 10px #22f0ff,
+        0 0 20px #22f0ff,
+        0 0 40px #c026d3;
+    }
+
+    .section-header:after {
+      content: '';
+      position: absolute;
+      bottom: -8px;
+      left: 0;
+      width: 60px;
+      height: 3px;
+      background: linear-gradient(to right, #22f0ff, #c026d3);
+      border-radius: 9999px;
+    }
+
+    canvas {
+      image-rendering: crisp-edges;
+      filter: drop-shadow(0 0 25px rgba(34, 240, 255, 0.6));
+      touch-action: none;
+    }
+
+    .floating-shape {
+      animation: float 7s ease-in-out infinite;
+    }
+
+    @keyframes float {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(0deg);
+      }
+
+      50% {
+        transform: translateY(-25px) rotate(6deg);
+      }
+    }
+
+    .modal {
+      animation: modalPop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes modalPop {
+      0% {
+        transform: scale(0.75);
+        opacity: 0;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* Mobile adjustments */
+    @media (max-width: 640px) {
+      h1 {
+        font-size: 3.5rem;
+        line-height: 1;
+      }
+
+      .text-7xl {
+        font-size: 3.5rem;
+      }
+
+      .text-8xl {
+        font-size: 4rem;
+      }
+
+      section {
+        padding-top: 6rem;
+        padding-bottom: 6rem;
+      }
+
+      .max-w-7xl {
+        padding-left: 1rem;
+        padding-right: 1rem;
+      }
+    }
+
+    @media (max-width: 768px) {
+      #heroCanvas {
+        width: 100% !important;
+        height: auto !important;
+      }
+
+      .playground-canvas-container {
+        aspect-ratio: 4/3;
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-zinc-950 text-white min-h-screen">
+
+  <!-- ─── NAVBAR ──────────────────────────────────────────────── -->
+  <nav class="fixed top-0 left-0 right-0 z-50 bg-zinc-950/85 backdrop-blur-xl border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div
+          class="w-8 h-8 bg-gradient-to-br from-cyan-400 to-purple-500 rounded-xl flex items-center justify-center text-xl shadow-lg shadow-cyan-500/30">
+          📐
+        </div>
+        <div class="logo-font text-2xl sm:text-3xl tracking-tight font-semibold neon-text">GEOVIZ</div>
+      </div>
+
+      <!-- Desktop menu -->
+      <div class="hidden md:flex items-center gap-8">
+        <a href="#learn" class="hover:text-cyan-400 transition-colors">Learn</a>
+        <a href="#playground" class="hover:text-cyan-400 transition-colors">Playground</a>
+        <a href="#quiz" class="hover:text-cyan-400 transition-colors">Quiz</a>
+      </div>
+
+      <!-- Mobile menu button -->
+      <button id="mobile-menu-btn" class="md:hidden text-2xl">
+        <i class="fas fa-bars"></i>
+      </button>
+
+      <!-- Mobile menu (hidden by default) -->
+      <div id="mobile-menu"
+        class="hidden md:hidden absolute top-full left-0 right-0 bg-zinc-900 border-b border-white/10 py-6 px-6 flex flex-col gap-6 text-center">
+        <a href="#learn" onclick="closeMobileMenu()" class="text-lg hover:text-cyan-400">Learn</a>
+        <a href="#playground" onclick="closeMobileMenu()" class="text-lg hover:text-cyan-400">Playground</a>
+        <a href="#quiz" onclick="closeMobileMenu()" class="text-lg hover:text-cyan-400">Quiz</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ─── HERO ────────────────────────────────────────────────── -->
+  <header class="min-h-screen hero-bg flex items-center pt-24 pb-16 md:pt-32">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+      <div class="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div class="space-y-8 text-center lg:text-left">
+          <h1 class="text-6xl sm:text-7xl lg:text-8xl font-bold logo-font leading-tight tracking-tighter neon-text">
+            GEOMETRY<br />REIMAGINED
+          </h1>
+          <p class="text-lg sm:text-xl text-zinc-300 max-w-xl mx-auto lg:mx-0">
+            Interactive visualizations, real-time calculations, smooth animations — learn geometry the modern way.
+          </p>
+
+          <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-4">
+            <button onclick="document.getElementById('playground').scrollIntoView({behavior:'smooth'})"
+              class="px-8 py-5 bg-gradient-to-r from-cyan-400 to-purple-500 text-black font-bold rounded-2xl text-lg hover:brightness-110 transition flex items-center justify-center gap-3 shadow-xl">
+              <span>OPEN PLAYGROUND</span>
+              <i class="fas fa-arrow-right"></i>
+            </button>
+            <button onclick="document.getElementById('learn').scrollIntoView({behavior:'smooth'})"
+              class="px-8 py-5 border border-white/30 hover:border-cyan-400 rounded-2xl font-medium transition">
+              Explore Basics
+            </button>
+          </div>
+        </div>
+
+        <!-- Hero canvas -->
+        <div class="relative hidden lg:block">
+          <div class="bg-zinc-900/60 backdrop-blur-xl p-6 rounded-3xl border border-white/10">
+            <canvas id="heroCanvas" width="560" height="560" class="w-full rounded-2xl"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── LEARN SECTION ───────────────────────────────────────── -->
+  <section id="learn" class="py-20 lg:py-28">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center mb-16">
+        <h2 class="section-header text-4xl sm:text-5xl font-bold inline-block">Core Geometry Concepts</h2>
+      </div>
+
+      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <div class="geo-card bg-zinc-900 rounded-3xl overflow-hidden border border-white/10 cursor-pointer group"
+          onclick="showModal(1)">
+          <div class="h-48 sm:h-56 bg-zinc-950 flex items-center justify-center">
+            <svg width="160" height="160" viewBox="0 0 200 200">
+              <circle cx="100" cy="100" r="65" fill="none" stroke="#22f0ff" stroke-width="10" />
+              <circle cx="100" cy="100" r="10" fill="#c026d3" />
+            </svg>
+          </div>
+          <div class="p-6 sm:p-8">
+            <div class="text-purple-400 text-xs uppercase tracking-wider mb-2">01 • Points & Lines</div>
+            <h3 class="text-xl sm:text-2xl font-semibold mb-3">Foundation Elements</h3>
+            <p class="text-zinc-400 text-sm">Points have no size — lines extend forever.</p>
+          </div>
+        </div>
+
+        <div class="geo-card bg-zinc-900 rounded-3xl overflow-hidden border border-white/10 cursor-pointer group"
+          onclick="showModal(2)">
+          <div class="h-48 sm:h-56 bg-zinc-950 flex items-center justify-center">
+            <svg width="160" height="160" viewBox="0 0 200 200">
+              <line x1="30" y1="100" x2="170" y2="40" stroke="#22f0ff" stroke-width="16" />
+              <line x1="30" y1="100" x2="170" y2="160" stroke="#c026d3" stroke-width="16" />
+            </svg>
+          </div>
+          <div class="p-6 sm:p-8">
+            <div class="text-purple-400 text-xs uppercase tracking-wider mb-2">02 • Angles</div>
+            <h3 class="text-xl sm:text-2xl font-semibold mb-3">Angle Families</h3>
+            <p class="text-zinc-400 text-sm">Acute, right, obtuse, reflex — real-time measurement.</p>
+          </div>
+        </div>
+
+        <div
+          class="geo-card bg-zinc-900 rounded-3xl overflow-hidden border border-white/10 cursor-pointer group md:col-span-2 lg:col-span-1"
+          onclick="showModal(3)">
+          <div
+            class="h-48 sm:h-56 bg-zinc-950 flex items-center justify-center text-9xl sm:text-[140px] font-bold text-transparent bg-clip-text bg-gradient-to-br from-cyan-400 to-purple-500">
+            △
+          </div>
+          <div class="p-6 sm:p-8">
+            <div class="text-purple-400 text-xs uppercase tracking-wider mb-2">03 • Triangles</div>
+            <h3 class="text-xl sm:text-2xl font-semibold mb-3">The Most Important Shape</h3>
+            <p class="text-zinc-400 text-sm">Sum always 180° — explore types & properties live.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── PLAYGROUND ───────────────────────────────────────────── -->
+  <section id="playground" class="py-20 lg:py-28 bg-black border-t border-b border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h2 class="text-4xl sm:text-5xl font-bold text-center mb-12">Interactive Triangle Playground</h2>
+
+      <div class="flex flex-col lg:flex-row gap-8 lg:gap-12">
+        <!-- Canvas + controls -->
+        <div class="flex-1">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <h3 class="text-2xl sm:text-3xl font-semibold">Live Triangle</h3>
+            <div class="flex gap-3 flex-wrap">
+              <button onclick="randomizePoints()"
+                class="px-5 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm flex items-center gap-2">
+                <i class="fas fa-dice"></i> Randomize
+              </button>
+              <button onclick="resetTriangle()"
+                class="px-5 py-3 bg-zinc-800 hover:bg-zinc-700 rounded-xl text-sm flex items-center gap-2">
+                <i class="fas fa-undo"></i> Reset
+              </button>
+            </div>
+          </div>
+
+          <div class="playground-canvas-container bg-zinc-900 rounded-3xl p-3 sm:p-4 shadow-2xl">
+            <canvas id="playCanvas" class="w-full rounded-2xl bg-[#0a0a0a] cursor-crosshair touch-none" width="700"
+              height="525"></canvas>
+          </div>
+
+          <p class="text-center text-xs text-zinc-500 mt-4 font-mono">
+            Drag the white dots • works on touch too
+          </p>
+        </div>
+
+        <!-- Stats panel -->
+        <div class="lg:w-96 bg-zinc-900 rounded-3xl p-6 sm:p-8">
+          <h4 class="text-lg font-semibold uppercase tracking-wider text-cyan-400 mb-6 text-center">Properties</h4>
+
+          <div class="space-y-6">
+            <div class="grid grid-cols-3 gap-4 text-center">
+              <div>
+                <div class="text-xs text-zinc-500">∠A</div>
+                <div id="angle-a" class="text-4xl sm:text-5xl font-bold text-cyan-400">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-zinc-500">∠B</div>
+                <div id="angle-b" class="text-4xl sm:text-5xl font-bold text-purple-400">—</div>
+              </div>
+              <div>
+                <div class="text-xs text-zinc-500">∠C</div>
+                <div id="angle-c" class="text-4xl sm:text-5xl font-bold text-emerald-400">—</div>
+              </div>
+            </div>
+
+            <div class="h-px bg-white/10 my-4"></div>
+
+            <div class="grid grid-cols-2 gap-6 text-center">
+              <div>
+                <div class="text-xs text-zinc-500">Area</div>
+                <div id="area" class="text-3xl sm:text-4xl font-bold">—</div>
+                <div class="text-xs text-zinc-600">px²</div>
+              </div>
+              <div>
+                <div class="text-xs text-zinc-500">Perimeter</div>
+                <div id="perimeter" class="text-3xl sm:text-4xl font-bold">—</div>
+                <div class="text-xs text-zinc-600">px</div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="animateRotation()"
+            class="mt-10 w-full py-5 bg-gradient-to-r from-cyan-500 via-purple-600 to-cyan-500 text-white font-bold rounded-2xl hover:brightness-110 transition flex items-center justify-center gap-3">
+            <i class="fas fa-sync"></i> Animate Rotation
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── QUIZ ────────────────────────────────────────────────── -->
+  <section id="quiz" class="py-20 lg:py-28">
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="text-4xl sm:text-5xl font-bold mb-6">Quick Geometry Quiz</h2>
+      <p class="text-zinc-400 mb-12">5 questions • instant feedback</p>
+
+      <div id="quiz-container" class="bg-zinc-900 rounded-3xl p-6 sm:p-10"></div>
+      <div id="quiz-result" class="hidden"></div>
+    </div>
+  </section>
+
+  <!-- ─── FOOTER ──────────────────────────────────────────────── -->
+  <footer class="py-16 bg-black border-t border-white/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <div class="logo-font text-4xl tracking-tight mb-4 neon-text">GEOVIZ</div>
+      <p class="text-zinc-500 text-sm">Interactive geometry learning • made with ❤️</p>
+    </div>
+  </footer>
+
+  <!-- Modal -->
+  <div id="modal-bg" class="hidden fixed inset-0 bg-black/80 backdrop-blur z-50 flex items-center justify-center p-4"
+    onclick="event.target.id==='modal-bg' && hideModal()">
+    <div class="modal bg-zinc-900 max-w-lg w-full rounded-3xl overflow-hidden" onclick="event.stopPropagation()">
+      <div id="modal-content" class="p-6 sm:p-10"></div>
+    </div>
+  </div>
+
+  <script>
+    // ─── Mobile Menu ───────────────────────────────────────────
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    const mobileMenu = document.getElementById('mobile-menu');
+
+    mobileBtn.addEventListener('click', () => {
+      mobileMenu.classList.toggle('hidden');
+    });
+
+    function closeMobileMenu() {
+      mobileMenu.classList.add('hidden');
+    }
+
+    // ─── Hero Canvas (simple rotating triangle) ────────────────
+    const heroCanvas = document.getElementById('heroCanvas');
+    if (heroCanvas) {
+      const hCtx = heroCanvas.getContext('2d');
+      let angle = 0;
+
+      function drawHero() {
+        hCtx.clearRect(0, 0, heroCanvas.width, heroCanvas.height);
+        hCtx.save();
+        hCtx.translate(280, 280);
+        hCtx.rotate(angle);
+
+        hCtx.strokeStyle = '#22f0ff';
+        hCtx.lineWidth = 16;
+        hCtx.shadowBlur = 30;
+        hCtx.shadowColor = '#22f0ff';
+
+        hCtx.beginPath();
+        hCtx.moveTo(0, -180);
+        hCtx.lineTo(160, 120);
+        hCtx.lineTo(-160, 120);
+        hCtx.closePath();
+        hCtx.stroke();
+
+        hCtx.restore();
+        angle += 0.007;
+        requestAnimationFrame(drawHero);
+      }
+      drawHero();
+    }
+
+    // ─── Playground ─────────────────────────────────────────────
+    const canvas = document.getElementById('playCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let points = [
+      { x: 180, y: 180, label: 'A' },
+      { x: 520, y: 180, label: 'B' },
+      { x: 340, y: 420, label: 'C' }
+    ];
+    let dragging = -1;
+
+    function dist(p1, p2) {
+      return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+    }
+
+    function updateStats() {
+      const a = dist(points[1], points[2]);
+      const b = dist(points[0], points[2]);
+      const c = dist(points[0], points[1]);
+
+      const angleA = Math.acos((b * b + c * c - a * a) / (2 * b * c)) * 180 / Math.PI;
+      const angleB = Math.acos((a * a + c * c - b * b) / (2 * a * c)) * 180 / Math.PI;
+      const angleC = 180 - angleA - angleB;
+
+      const s = (a + b + c) / 2;
+      const area = Math.sqrt(s * (s - a) * (s - b) * (s - c));
+
+      document.getElementById('angle-a').textContent = angleA.toFixed(1) + '°';
+      document.getElementById('angle-b').textContent = angleB.toFixed(1) + '°';
+      document.getElementById('angle-c').textContent = angleC.toFixed(1) + '°';
+      document.getElementById('area').textContent = Math.round(area);
+      document.getElementById('perimeter').textContent = (a + b + c).toFixed(1);
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // triangle
+      ctx.beginPath();
+      ctx.moveTo(points[0].x, points[0].y);
+      ctx.lineTo(points[1].x, points[1].y);
+      ctx.lineTo(points[2].x, points[2].y);
+      ctx.closePath();
+      ctx.strokeStyle = '#22f0ff';
+      ctx.lineWidth = 8;
+      ctx.shadowBlur = 30;
+      ctx.shadowColor = '#22f0ff';
+      ctx.stroke();
+
+      // points
+      points.forEach((p, i) => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+        ctx.fillStyle = '#111';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(p.label, p.x, p.y);
+      });
+
+      updateStats();
+    }
+
+    function getPointIndex(x, y) {
+      for (let i = 0; i < points.length; i++) {
+        if (Math.hypot(points[i].x - x, points[i].y - y) < 40) return i;
+      }
+      return -1;
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      dragging = getPointIndex(x, y);
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (dragging === -1) return;
+      const rect = canvas.getBoundingClientRect();
+      let x = e.clientX - rect.left;
+      let y = e.clientY - rect.top;
+      x = Math.max(20, Math.min(canvas.width - 20, x));
+      y = Math.max(20, Math.min(canvas.height - 20, y));
+      points[dragging].x = x;
+      points[dragging].y = y;
+      draw();
+    });
+
+    window.addEventListener('pointerup', () => dragging = -1);
+
+    function randomizePoints() {
+      points.forEach(p => {
+        p.x = 60 + Math.random() * (canvas.width - 120);
+        p.y = 60 + Math.random() * (canvas.height - 120);
+      });
+      draw();
+    }
+
+    function resetTriangle() {
+      points = [
+        { x: 180, y: 180, label: 'A' },
+        { x: 520, y: 180, label: 'B' },
+        { x: 340, y: 420, label: 'C' }
+      ];
+      draw();
+    }
+
+    function animateRotation() {
+      let step = 0;
+      const centerX = (points[0].x + points[1].x + points[2].x) / 3;
+      const centerY = (points[0].y + points[1].y + points[2].y) / 3;
+
+      function rot() {
+        if (step > 360) return;
+        const rad = 0.04;
+        for (let i = 0; i < 3; i++) {
+          const dx = points[i].x - centerX;
+          const dy = points[i].y - centerY;
+          const nx = centerX + dx * Math.cos(rad) - dy * Math.sin(rad);
+          const ny = centerY + dx * Math.sin(rad) + dy * Math.cos(rad);
+          points[i].x = nx;
+          points[i].y = ny;
+        }
+        draw();
+        step += 2;
+        requestAnimationFrame(rot);
+      }
+      rot();
+    }
+
+    draw(); // initial draw
+
+    // ─── Modal helpers ──────────────────────────────────────────
+    function showModal(n) {
+      const titles = ["Points & Lines", "Angles", "Triangles"];
+      const bodies = [
+        "A point has no size, only location.<br>Lines extend infinitely in both directions.<br>Rays have one endpoint.",
+        "Acute < 90°<br>Right = 90°<br>Obtuse > 90° but < 180°<br>Reflex > 180°",
+        "Sum of interior angles = 180° always.<br>Types: equilateral, isosceles, scalene, right-angled..."
+      ];
+
+      document.getElementById('modal-content').innerHTML = `
+        <div class="flex justify-between items-center mb-6">
+          <h3 class="text-2xl sm:text-3xl font-bold">${titles[n - 1]}</h3>
+          <button onclick="hideModal()" class="text-4xl text-white/40 hover:text-white">×</button>
+        </div>
+        <div class="text-zinc-300 leading-relaxed text-lg sm:text-xl">
+          ${bodies[n - 1]}
+        </div>
+      `;
+      document.getElementById('modal-bg').classList.remove('hidden');
+    }
+
+    function hideModal() {
+      document.getElementById('modal-bg').classList.add('hidden');
+    }
+
+    // ─── Quiz (simple version) ──────────────────────────────────
+    const questions = [
+      { q: "Sum of angles in a triangle?", opts: ["90°", "180°", "360°"], ans: 1 },
+      { q: "Angle < 90° is called?", opts: ["Obtuse", "Acute", "Right"], ans: 1 },
+      { q: "All sides equal triangle is?", opts: ["Scalene", "Isosceles", "Equilateral"], ans: 2 },
+    ];
+
+    let qIndex = 0, score = 0;
+
+    function loadQuestion() {
+      if (qIndex >= questions.length) {
+        document.getElementById('quiz-container').classList.add('hidden');
+        document.getElementById('quiz-result').innerHTML = `
+          <div class="text-5xl mb-6">${score === 3 ? '🏆' : score >= 2 ? '👍' : '📚'}</div>
+          <h3 class="text-3xl font-bold mb-4">You scored ${score} / 3</h3>
+          <button onclick="location.reload()" class="mt-6 px-10 py-4 bg-cyan-600 rounded-2xl text-lg font-bold hover:bg-cyan-500">
+            Play Again
+          </button>
+        `;
+        document.getElementById('quiz-result').classList.remove('hidden');
+        return;
+      }
+
+      const q = questions[qIndex];
+      let html = `<div class="text-2xl mb-8">${q.q}</div>`;
+      q.opts.forEach((opt, i) => {
+        html += `
+          <button onclick="checkAnswer(${i})" class="block w-full text-left p-5 mb-4 bg-zinc-800 hover:bg-zinc-700 rounded-2xl text-lg transition">
+            ${opt}
+          </button>
+        `;
+      });
+      document.getElementById('quiz-container').innerHTML = html;
+    }
+
+    function checkAnswer(i) {
+      if (i === questions[qIndex].ans) score++;
+      qIndex++;
+      loadQuestion();
+    }
+
+    loadQuestion();
+  </script>
+</body>
+
+</html>
